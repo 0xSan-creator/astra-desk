@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const {model,makeFixture,run}=require('./run');
+const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
+const write=(file,data)=>fs.writeFileSync(path.join(__dirname,file),data);
+const src=['draw','flow','panels','layout'].map(f=>read('src/'+f+'.js')).join('\n');
+const app=read('src/shell.tpl').replace('{{app}}',()=>model+'\n'+src);
+write('Astra-Desk.html',app);
+write('data/night.json',JSON.stringify(makeFixture())+'\n');
+const a=run().rows,b=run({maxDD:1}).rows,c=run({cost:0}).rows;
+const fields=['id','minute','open','close','side','quote','ticket','fixed','gate','start','pnl','equity','drawdown','noStop','noCost'];
+const csv=a.map((r,i)=>{let obj={...r,noStop:b[i].equity,noCost:c[i].equity};return fields.map(k=>typeof obj[k]==='number'?+obj[k].toFixed(8):obj[k]).join(',')});
+write('data/ledger.csv',[fields.join(','),...csv,''].join('\n'));
